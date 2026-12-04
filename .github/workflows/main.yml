@@ -1,0 +1,49 @@
+name: Mapear estructura TAR de Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      repo:
+        description: "Repositorio público (formato: propietario/repo)"
+        required: true
+        type: string
+      tag:
+        description: "Tag de la release (dejar vacío para usar la última release)"
+        required: false
+        default: ""
+        type: string
+      asset_name:
+        description: "Nombre exacto del asset (opcional; si se deja vacío, analiza todos los .tar* encontrados)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  map-release-tar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout del repositorio actual
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Descargar y mapear assets TAR de la release
+        env:
+          TARGET_REPO: ${{ inputs.repo }}
+          TARGET_TAG: ${{ inputs.tag }}
+          TARGET_ASSET: ${{ inputs.asset_name }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python scripts/map_release_tar.py
+
+      - name: Subir reportes generados como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: mapas-tar-release
+          path: mapa_avanzado_*.txt
+          if-no-files-found: warn
